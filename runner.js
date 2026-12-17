@@ -40,6 +40,11 @@ const PRESETS = {
     stdin: "CREATE TABLE items(name TEXT, qty INT, price INT);\nINSERT INTO items VALUES('widget',10,25),('gadget',5,100),('gizmo',20,15);\nSELECT name, qty * price AS total FROM items ORDER BY total DESC;\nSELECT 'GRAND TOTAL:', SUM(qty * price) FROM items;\n",
     openStdin: true
   },
+  "samples/tcc_rv64": {
+    args: "-nostdlib -static -o out.elf prog.c",
+    stdin: 'static long rv_write(int fd, const void *buf, long len) {\n  register long a0 __asm__("a0") = fd;\n  register long a1 __asm__("a1") = (long)buf;\n  register long a2 __asm__("a2") = len;\n  register long a7 __asm__("a7") = 64;\n  __asm__ volatile ("ecall" : "+r"(a0) : "r"(a1), "r"(a2), "r"(a7) : "memory");\n  return a0;\n}\nstatic void rv_exit(int code) {\n  register long a0 __asm__("a0") = code;\n  register long a7 __asm__("a7") = 93;\n  __asm__ volatile ("ecall" : : "r"(a0), "r"(a7));\n}\nvoid _start(void) {\n  int i, sum = 0;\n  const char *msg = "TCC compiled RV64 ELF in the browser OK!\\n";\n  for (i = 1; i <= 10; i++) sum += i;\n  rv_write(1, msg, 41);\n  rv_exit(sum == 55 ? 0 : 1);\n}\n',
+    openStdin: true
+  },
   "samples/dfrotz_rv64": {
     args: "-m -p -s 12345",
     stdin: "open mailbox\ntake leaflet\nread leaflet\nquit\ny\n",
@@ -152,7 +157,8 @@ runButton.addEventListener("click", async () => {
       if (currentRun === runId) finish("Error: " + event.message);
     };
     statusEl.textContent = "Running " + label + "...";
-    worker.postMessage({ elf: elfBytes, flags, progArgs, extraFiles, stdin: stdinInput.value || "" }, transfers);
+    const tccRun = (elfInput.files.length === 0 && sampleSelect.value.includes("tcc_rv64"));
+    worker.postMessage({ elf: elfBytes, flags, progArgs, extraFiles, stdin: stdinInput.value || "", tccRun }, transfers);
   } catch (error) {
     if (currentRun === runId) finish("Error: " + error.message);
   }

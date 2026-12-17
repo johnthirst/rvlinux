@@ -350,7 +350,8 @@ function makeWasi(args, elfBytes, extraFiles, stdinText) {
     },
     proc_exit(code) {
       throw new ProcExit(code);
-    }
+    },
+    _files: files
   };
 }
 
@@ -365,12 +366,16 @@ async function getModule() {
 }
 
 onmessage = async (event) => {
-  const { elf, flags = [], progArgs = [], extraFiles = [], stdin = "" } = event.data;
+  const { elf, flags = [], progArgs = [], extraFiles = [], stdin = "", tccRun = false } = event.data;
   outBuf = "";
   try {
     const mod = await getModule();
+    const runFiles = [...extraFiles];
+    if (tccRun) {
+      runFiles.push({ name: "prog.c", bytes: encoder.encode(stdin || "") });
+    }
     const args = ["rv_interp", ...flags, "prog.elf", ...progArgs];
-    const wasi = makeWasi(args, elf, extraFiles, stdin);
+    const wasi = makeWasi(args, elf, runFiles, tccRun ? "" : stdin);
     const inst = await WebAssembly.instantiate(mod, { wasi_snapshot_preview1: wasi });
     memory = inst.exports.memory;
     let code = 0;
@@ -381,6 +386,24 @@ onmessage = async (event) => {
       else throw e;
     }
     flush();
+
+    if (tccRun && code === 0 && wasi._files.has("out.elf")) {
+      const outEntry = wasi._files.get("out.elf");
+      const outBytes = outEntry.data.slice(0, outEntry.size);
+      postMessage({ type: "output", text: `[tcc] compiled out.elf (${outBytes.length} bytes), executing...\n` });
+      const args2 = ["rv_interp", ...flags, "prog.elf"];
+      const wasi2 = makeWasi(args2, outBytes, [], "");
+      const inst2 = await WebAssembly.instantiate(mod, { wasi_snapshot_preview1: wasi2 });
+      memory = inst2.exports.memory;
+      try {
+        inst2.exports._start();
+      } catch (e) {
+        if (e instanceof ProcExit) code = e.code;
+        else throw e;
+      }
+      flush();
+    }
+
     postMessage({ type: "done", code, message: code === 0 ? "Finished (exit 0)." : "Exited with code " + code + "." });
   } catch (err) {
     flush();

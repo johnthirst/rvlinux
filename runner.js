@@ -30,6 +30,11 @@ const PRESETS = {
     stdin: "",
     openStdin: false
   },
+  "samples/mruby_rv64": {
+    args: "-",
+    stdin: 'puts "mruby on RV64 inside WebAssembly!"\n(1..6).each { |i| puts "#{i}^2 = #{i * i}" }\n',
+    openStdin: true
+  },
   "samples/sqlite3_rv64": {
     args: ":memory:",
     stdin: "CREATE TABLE items(name TEXT, qty INT, price INT);\nINSERT INTO items VALUES('widget',10,25),('gadget',5,100),('gizmo',20,15);\nSELECT name, qty * price AS total FROM items ORDER BY total DESC;\nSELECT 'GRAND TOTAL:', SUM(qty * price) FROM items;\n",

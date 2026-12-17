@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rvlinux — RISC-V 64-bit Linux Interpreter (WebAssembly)</title>
+  <style>
+    body { font: 15px/1.45 system-ui, -apple-system, sans-serif; max-width: 68rem; margin: 2rem auto; padding: 0 1rem; color: #1b1f23; }
+    h1 { margin-bottom: .25rem; }
+    .sub { color: #57606a; margin-top: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: .75rem 0; }
+    label { font-weight: 600; }
+    select, input[type="file"], input[type="text"], textarea { font: inherit; }
+    input[type="text"] { padding: .3rem .5rem; border: 1px solid #bbb; border-radius: 4px; flex: 1; min-width: 18rem; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+    textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; padding: .5rem; border: 1px solid #bbb; border-radius: 4px; }
+    button { padding: .45rem 1rem; font: inherit; cursor: pointer; border: 1px solid #888; border-radius: 4px; background: #f6f8fa; }
+    button#run { background: #1f883d; color: #fff; border-color: #1a7f37; font-weight: 600; }
+    button:disabled { opacity: .5; cursor: default; }
+    .opts label { font-weight: 400; margin-right: .8rem; }
+    #status { font-weight: 600; margin: .5rem 0; color: #0969da; }
+    pre { min-height: 16rem; padding: 1rem; border: 1px solid #ccc; border-radius: 4px; background: #0d1117; color: #e6edf3; overflow: auto; white-space: pre-wrap; font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    footer { margin-top: 1.5rem; font-size: 13px; color: #57606a; }
+    footer a { color: #0969da; }
+  </style>
+</head>
+<body>
+  <h1>rvlinux (WebAssembly)</h1>
+  <p class="sub">Single-file C89 <strong>RISC-V 64-bit (RV64IMAFDC) Linux user-mode interpreter</strong> running static Linux ELF64 binaries inside WebAssembly (<code>wasm32-wasi</code>, 141 KB).</p>
+
+  <div class="row">
+    <label for="sample">Sample RV64 ELF:</label>
+    <select id="sample">
+      <option value="samples/02_hello">02_hello — Static glibc hello + endian + float + argv</option>
+      <option value="samples/03_compute">03_compute — Primes &lt;= 200k + fib(24) + qsort (~4.8M insns)</option>
+      <option value="samples/01_asm_hello">01_asm_hello — Bare RV64 assembly syscall</option>
+      <option value="samples/lua_rv64">lua_rv64 — Lua 5.4.7 interpreter (RV64 ELF)</option>
+      <option value="samples/micropython_rv64">micropython_rv64 — MicroPython (RV64 ELF)</option>
+      <option value="samples/sqlite3_rv64">sqlite3_rv64 — SQLite 3.47.2 CLI (RV64 ELF)</option>
+      <option value="samples/dfrotz_rv64">dfrotz_rv64 — Dumb Frotz Z-machine (upload .z3 below)</option>
+    </select>
+    <span>or upload ELF:</span>
+    <input id="elffile" type="file">
+  </div>
+
+  <div class="row">
+    <label for="datafiles">Optional data files (e.g. <code>zork1.z3</code>, <code>czech.z3</code>, scripts):</label>
+    <input id="datafiles" type="file" multiple>
+  </div>
+
+  <div class="row">
+    <label for="args">Program arguments:</label>
+    <input id="args" type="text" value="foo bar" placeholder="Arguments passed to the RV64 binary...">
+    <span class="opts">
+      <label><input id="opt-time" type="checkbox" checked> <code>--time</code></label>
+    </span>
+  </div>
+
+  <details id="stdin-box">
+    <summary>Optional stdin (SQL, Lua/Python script, or Zork commands)</summary>
+    <textarea id="stdin" rows="5" placeholder="Optional lines sent to stdin..."></textarea>
+  </details>
+
+  <div class="row">
+    <button id="run" type="button">Run</button>
+    <button id="stop" type="button" disabled>Stop</button>
+    <button id="clear" type="button">Clear</button>
+  </div>
+
+  <p id="status" role="status">Ready.</p>
+  <pre id="output" aria-label="Program output"></pre>
+
+  <footer>&copy; 2026 John Hirst &middot; <a href="LICENSE">All Rights Reserved</a></footer>
+
+  <script src="runner.js"></script>
+</body>
+</html>
